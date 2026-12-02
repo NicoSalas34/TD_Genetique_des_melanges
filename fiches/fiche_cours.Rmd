@@ -1,0 +1,703 @@
+---
+title: "Génétique des mélanges"
+subtitle: "Fiche de cours. Effets génétiques directs et indirects, aptitude au mélange et sélection"
+author: "Nicolas Salas, d'après l'atelier GenAptiMel de N. Salas, J. Salomon, T. Flutre et J. David"
+date: "Option APIMET, Institut Agro Montpellier, 2026-2027"
+lang: fr
+colorlinks: true
+linkcolor: blue
+geometry: margin=2.2cm
+header-includes:
+  - \frenchsetup{StandardItemLabels=true}
+  - |
+    \newcommand{\deuxcol}[2]{\par\medskip\noindent
+    \begin{minipage}[t]{0.32\textwidth}\small\textsc{Modèle classique}\par #1\end{minipage}\hfill\vrule\hfill
+    \begin{minipage}[t]{0.64\textwidth}\small\textsc{Avec effets indirects}\par #2\end{minipage}\par\medskip}
+output:
+  pdf_document:
+    toc: true
+    toc_depth: 2
+    number_sections: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+```
+
+# La valeur génétique additive en culture pure
+
+La génétique quantitative étudie la variation héritable.
+Elle partitionne la variance phénotypique en une part génétique, une part environnementale et leur interaction.
+Le sélectionneur s'intéresse à la part génétique transmise d'une génération à la suivante.
+
+Un panel compte $I$ génotypes d'une même espèce, indexés par $i$.
+Chaque génotype est semé en micro-parcelle pure dans $J$ blocs complets indexés par $j$.
+Le rendement observé $y_{ij}$ suit le modèle linéaire mixte
+\[
+y_{ij} = \mu + A_i + \beta_j + \varepsilon_{ij},
+\]
+où $A_i \sim \mathcal{N}(0, \sigma_A^2)$ est la valeur génétique additive du génotype $i$ (breeding value), $\beta_j$ l'effet du bloc $j$ et $\varepsilon_{ij} \sim \mathcal{N}(0, \sigma_E^2)$ la résiduelle.
+Par construction, les $A_i$ et les $\varepsilon_{ij}$ sont indépendants.
+
+L'héritabilité $h^2 = \sigma_A^2 / \sigma_P^2$ rapporte la variance génétique additive à la variance phénotypique.
+Elle prédit la réponse à la sélection par l'équation du sélectionneur
+\[
+R = h^2 S = \imath \, \rho \, \sigma_A ,
+\]
+où $S$ est le différentiel de sélection, $\imath$ l'intensité de sélection et $\rho$ la corrélation entre les valeurs génétiques vraies et leurs prédictions.
+Les prédictions des $A_i$ servent ensuite à choisir les parents de la génération suivante.
+
+# Le voisinage modifie le phénotype
+
+## Les meilleurs en culture pure ne sont pas toujours les meilleurs en mélange
+
+Les mélanges de variétés et d'espèces présentent des intérêts agronomiques par rapport à la culture pure (Bourke et al. 2021).
+Leur sélection se heurte pourtant à un constat ancien.
+Les génotypes les plus performants en culture pure ne sont pas toujours les meilleurs en mélange, et réciproquement.
+Chez l'orge, Wiebe et al. (1963) recommandaient ainsi de retenir tôt les plantes au plus faible rendement lorsque l'objectif était le rendement en culture pure.
+
+Griffing (1967) a attribué ce résultat à la compétition entre plantes.
+Selon son analyse, une sélection individuelle positive peut produire une réponse négative à l'échelle de la population.
+Les gènes d'une plante agissent sur son propre phénotype par un effet génétique direct (DGE, direct genetic effect).
+Ils agissent aussi sur le phénotype de ses voisines par un effet génétique indirect (IGE, indirect genetic effect).
+Bijma et al. (2007a, 2007b) ont ensuite généralisé ce formalisme.
+
+La littérature donne plusieurs noms à ces effets.
+L'effet direct est aussi appelé effet producteur.
+On nomme aussi l'effet indirect effet associé ou effet social.
+Lorsque ces effets sont additifs, certains auteurs parlent de valeurs génétiques directe et sociale (DBV et SBV).
+Cette fiche et les applications du TD emploient les sigles DGE et IGE.
+
+## La corrélation entre effets direct et indirect
+
+Chaque génotype $i$ porte à la fois un effet direct $DGE_i$ et un effet indirect $IGE_i$.
+Leur distribution conjointe est une loi normale bivariée
+\[
+\begin{pmatrix} DGE_i \\ IGE_i \end{pmatrix}
+\sim \mathcal{N}\left(
+\begin{pmatrix} 0 \\ 0 \end{pmatrix},\;
+\mathbf{G} = \begin{pmatrix} \sigma_D^2 & \sigma_{DI} \\ \sigma_{DI} & \sigma_I^2 \end{pmatrix}
+\right),
+\]
+dont la corrélation génétique vaut $r_{DI} = \sigma_{DI} / (\sigma_D \, \sigma_I)$.
+
+Un génotype compétitif capte les ressources à son profit.
+Son DGE est élevé, et il pénalise ses voisines par un IGE négatif.
+La compétition produit ainsi une corrélation $r_{DI}$ négative.
+Une facilitation, par exemple l'azote fixé par une légumineuse et partagé avec une céréale, peut au contraire produire une corrélation positive.
+
+```{r fig-cor, fig.width=8, fig.height=2.9, fig.cap="Effets direct et indirect de 200 génotypes simulés avec $\\sigma_D^2 = \\sigma_I^2 = 1$. La corrélation génétique est nulle à gauche, négative au centre ($r_{DI} = -0{,}6$) et positive à droite ($r_{DI} = 0{,}6$)."}
+set.seed(42)
+par(mfrow = c(1, 3), mar = c(4, 4, 2, 1))
+for (r in c(0, -0.6, 0.6)) {
+  x <- MASS::mvrnorm(200, c(0, 0), matrix(c(1, r, r, 1), 2))
+  plot(x, xlab = "DGE", ylab = "IGE", pch = 19, cex = 0.5, col = "grey30",
+       main = bquote(r[DI] == .(r)), xlim = c(-3.5, 3.5), ylim = c(-3.5, 3.5))
+  abline(h = 0, v = 0, col = "grey70", lty = 2)
+}
+```
+
+# Hypothèses et notations
+
+Dans un mélange variétal semé en grille, chaque plante focale est entourée de $n = 8$ voisines.
+
+```{r}
+knitr::kable(matrix(c("Voisine 1", "Voisine 2", "Voisine 3",
+                      "Voisine 4", "Focale",    "Voisine 5",
+                      "Voisine 6", "Voisine 7", "Voisine 8"),
+                    nrow = 3, byrow = TRUE),
+             align = "c", col.names = NULL)
+```
+
+La plante focale est notée $i$, et ses voisines $j_1, \dots, j_n$.
+Chaque plante $k$ porte un effet génétique direct $DGE_k$ et un effet génétique indirect $IGE_k$.
+Leurs variances et leur covariance forment la matrice $\mathbf{G}$ de la section précédente.
+
+L'environnement agit aussi par deux voies.
+L'effet $E_{D,k}$, de variance $\sigma_{E_D}^2$, agit sur le phénotype de la plante $k$ elle-même.
+De son côté, l'effet $E_{I,k}$, de variance $\sigma_{E_I}^2$, passe de la plante $k$ à ses voisines.
+Une plante bien alimentée en eau peut par exemple ombrer davantage ses voisines.
+Les effets d'environnement sont indépendants entre eux, y compris au sein d'une même plante, et indépendants des effets génétiques.
+
+Deux plantes distinctes $k$ et $l$ peuvent être apparentées.
+Leur apparentement $r$ est défini par les covariances entre leurs valeurs génétiques :
+\[
+\mathrm{cov}(DGE_k, DGE_l) = r \, \sigma_D^2 , \qquad
+\mathrm{cov}(IGE_k, IGE_l) = r \, \sigma_I^2 , \qquad
+\mathrm{cov}(DGE_k, IGE_l) = r \, \sigma_{DI} .
+\]
+Deux plantes non apparentées ont $r = 0$.
+Deux plantes du même génotype, clones ou plantes d'une même lignée, ont $r = 1$.
+Pour simplifier, toutes les paires de plantes d'un même voisinage partagent la même valeur de $r$ (Bijma et al. 2007a).
+L'apparentement $r$ se distingue de la corrélation génétique $r_{DI}$, qui relie les deux effets d'une même plante.
+
+Les applications du TD placent les plantes au hasard sur la grille.
+Une voisine appartient alors rarement au génotype de la plante focale.
+Avec 50 génotypes de 5 plantes, cette probabilité vaut $(5 - 1)/(250 - 1) = 1{,}6$ %.
+Les dérivations retiennent donc le cas $r = 0$ une fois le cas général établi.
+L'application du TD 1 suppose aussi $\sigma_{E_I}^2 = 0$, et elle note $\sigma_E^2$ la variance de l'effet direct $E_D$.
+
+# Du phénotype au gain génétique, pas à pas
+
+Chaque étape met côte à côte les deux modèles.
+Le modèle classique, où les plantes n'interagissent pas, figure à gauche.
+À droite figure le modèle avec effets indirects et $n$ voisines.
+La dérivation de droite se réduit à celle de gauche lorsque $\sigma_I^2 = 0$, $\sigma_{DI} = 0$ et $\sigma_{E_I}^2 = 0$.
+
+## Étape 1. Le phénotype
+
+Le phénotype additionne les effets que reçoit la plante focale.
+Dans le modèle avec effets indirects, chaque voisine apporte son IGE et son effet d'environnement indirect.
+
+```{=latex}
+\deuxcol{
+\[ P_i = A_i + E_i \]
+}{
+\[ P_i = DGE_i + E_{D,i} + \sum_{m=1}^{n} \left( IGE_{j_m} + E_{I,j_m} \right) \]
+}
+```
+
+## Étape 2. La variance phénotypique dans le cas général
+
+La variance d'une somme vaut la somme des variances, plus deux fois la somme des covariances entre termes distincts.
+Le modèle classique ne fait intervenir que la plante elle-même, et l'apparentement n'y joue aucun rôle.
+À droite, chaque bloc de termes se calcule séparément.
+
+```{=latex}
+\deuxcol{
+\[
+\begin{aligned}
+\sigma_P^2 &= \mathrm{Var}(A_i) + \mathrm{Var}(E_i) \\
+           &= \sigma_A^2 + \sigma_E^2
+\end{aligned}
+\]
+}{
+\[
+\begin{aligned}
+\mathrm{Var}(DGE_i) &= \sigma_D^2 \\[2pt]
+\mathrm{Var}\Big(\sum_m IGE_{j_m}\Big)
+  &= \sum_m \mathrm{Var}(IGE_{j_m}) + \sum_{m \neq m'} \mathrm{cov}(IGE_{j_m}, IGE_{j_{m'}}) \\
+  &= n \, \sigma_I^2 + n(n-1) \, r \, \sigma_I^2 \\[2pt]
+2 \, \mathrm{cov}\Big(DGE_i, \sum_m IGE_{j_m}\Big) &= 2 n \, r \, \sigma_{DI} \\[2pt]
+\mathrm{Var}(E_{D,i}) + \mathrm{Var}\Big(\sum_m E_{I,j_m}\Big) &= \sigma_{E_D}^2 + n \, \sigma_{E_I}^2
+\end{aligned}
+\]
+La somme de ces blocs donne
+\[
+\sigma_P^2 = \sigma_D^2 + n \left[ 1 + (n-1) r \right] \sigma_I^2 + 2 n r \, \sigma_{DI} + \sigma_{E_D}^2 + n \, \sigma_{E_I}^2
+\]
+}
+```
+
+L'apparentement augmente la variance phénotypique dès que $\sigma_I^2 > 0$.
+Des voisines apparentées portent en effet des IGE semblables, qui s'additionnent au lieu de se compenser.
+
+## Étape 3. La variance phénotypique avec des voisines non apparentées
+
+Avec $r = 0$, toutes les covariances entre plantes distinctes s'annulent.
+
+```{=latex}
+\deuxcol{
+\[ \sigma_P^2 = \sigma_A^2 + \sigma_E^2 \]
+\begin{center}(inchangée)\end{center}
+}{
+\[ \sigma_P^2 = \sigma_D^2 + n \, \sigma_I^2 + \sigma_{E_D}^2 + n \, \sigma_{E_I}^2 \]
+Dans l'application du TD 1, $\sigma_{E_I}^2 = 0$ :
+\[ \sigma_P^2 = \sigma_D^2 + n \, \sigma_I^2 + \sigma_E^2 \]
+}
+```
+
+La covariance $\sigma_{DI}$ disparaît de $\sigma_P^2$.
+Le DGE de la focale et les IGE des voisines appartiennent en effet à des plantes non apparentées.
+À l'inverse, le cas $r = 1$ décrit une culture pure.
+La variance génétique du phénotype y vaut $\sigma_D^2 + n^2 \sigma_I^2 + 2n \, \sigma_{DI}$, une quantité qui réapparaît à l'étape 5.
+
+## Étape 3 bis. La covariance entre deux plantes voisines
+
+Les plantes $k$ et $l$ sont voisines et partagent $c$ voisines communes.
+Le phénotype de $k$ contient $DGE_k$ et $IGE_l$.
+Celui de $l$ contient $DGE_l$ et $IGE_k$.
+Tous deux contiennent les IGE et les effets indirects d'environnement des $c$ voisines communes.
+Avec $r = 0$, seuls ces termes partagés créent une covariance.
+
+```{=latex}
+\deuxcol{
+\[ \mathrm{cov}(P_k, P_l) = 0 \]
+}{
+\[
+\begin{aligned}
+\mathrm{cov}(P_k, P_l)
+  &= \underbrace{\mathrm{cov}(DGE_k, IGE_k)}_{\sigma_{DI}}
+   + \underbrace{\mathrm{cov}(IGE_l, DGE_l)}_{\sigma_{DI}}
+   + c \, \sigma_I^2 + c \, \sigma_{E_I}^2 \\
+  &= 2 \, \sigma_{DI} + c \left( \sigma_I^2 + \sigma_{E_I}^2 \right)
+\end{aligned}
+\]
+}
+```
+
+Sur une grille à 8 voisines, deux plantes côte à côte partagent $c = 4$ voisines, et deux plantes en diagonale en partagent $c = 2$.
+Une compétition forte rend la covariance négative, et les plantes voisines ont alors des phénotypes opposés.
+Les phénotypes d'une même parcelle ne sont donc pas indépendants.
+Le modèle mixte de la section 5 tient compte de cette structure par la matrice de voisinage.
+
+## Étape 4. La valeur génétique héritable et la moyenne de la population
+
+Dans le modèle avec effets indirects, chaque plante est la voisine de $n$ plantes.
+En sommant les phénotypes de toutes les plantes, chaque IGE est donc compté $n$ fois.
+
+```{=latex}
+\deuxcol{
+\[ \bar{P} = \bar{A} \]
+}{
+\[
+\sum_i \sum_{m=1}^{n} IGE_{j_m(i)} = n \sum_k IGE_k
+\quad \Longrightarrow \quad
+\bar{P} = \overline{DGE} + n \, \overline{IGE}
+\]
+}
+```
+
+La moyenne de la population se lit donc sur la valeur génétique totale de chaque plante (Bijma et al. 2007a) :
+\[
+TBV_k = DGE_k + n \, IGE_k , \qquad \bar{P} = \overline{TBV} .
+\]
+La TBV joue le rôle de $A$ dans le modèle classique.
+Elle vaut aussi la performance génétique d'un génotype en culture pure, où ses $n$ voisines lui sont identiques.
+
+## Étape 5. La variance génétique héritable
+
+```{=latex}
+\deuxcol{
+\[ \sigma_A^2 = \mathrm{Var}(A_i) \]
+}{
+\[
+\begin{aligned}
+\sigma_T^2 = \mathrm{Var}(DGE_i + n \, IGE_i)
+  &= \mathrm{Var}(DGE_i) + 2n \, \mathrm{cov}(DGE_i, IGE_i) + n^2 \, \mathrm{Var}(IGE_i) \\
+  &= \sigma_D^2 + 2n \, \sigma_{DI} + n^2 \, \sigma_I^2
+\end{aligned}
+\]
+}
+```
+
+L'effet indirect y est multiplié par $n^2$.
+Une faible variance $\sigma_I^2$ pèse donc lourd dès que chaque plante a plusieurs voisines.
+Avec $n = 8$, la variance vaut $\sigma_T^2 = \sigma_D^2 + 16 \, \sigma_{DI} + 64 \, \sigma_I^2$.
+
+## Étape 6. L'héritabilité
+
+```{=latex}
+\deuxcol{
+\[ h^2 = \frac{\sigma_A^2}{\sigma_P^2} \le 1 \]
+}{
+\[ T^2 = \frac{\sigma_T^2}{\sigma_P^2} = \frac{\sigma_D^2 + 2n \, \sigma_{DI} + n^2 \sigma_I^2}{\sigma_D^2 + n \, \sigma_I^2 + \sigma_{E_D}^2 + n \, \sigma_{E_I}^2} \quad (r = 0) \]
+}
+```
+
+Le rapport $T^2$ défini par Bijma et al. (2007a) peut dépasser 1.
+La variance $\sigma_T^2$ n'est en effet pas une composante de $\sigma_P^2$.
+Un phénotype individuel contient l'effet direct de la plante, et ses effets indirects s'expriment sur d'autres plantes.
+À l'inverse, $T^2$ tombe sous $h^2$ lorsque $\sigma_{DI}$ est fortement négative.
+
+## Étape 7. La covariance entre le phénotype et la valeur génétique
+
+La réponse à la sélection massale dépend de la covariance entre ce que l'on mesure, le phénotype, et ce que l'on transmet, la valeur génétique.
+À droite, les termes d'environnement disparaissent car ils sont indépendants des effets génétiques.
+
+```{=latex}
+\deuxcol{
+\[
+\begin{aligned}
+\mathrm{cov}(P_i, A_i) &= \mathrm{cov}(A_i + E_i, A_i) \\
+                       &= \sigma_A^2
+\end{aligned}
+\]
+}{
+\[
+\begin{aligned}
+\mathrm{cov}(P_i, TBV_i)
+  &= \mathrm{cov}\Big( DGE_i + \sum_m IGE_{j_m}, \; DGE_i + n \, IGE_i \Big) \\
+  &= \sigma_D^2 + n \, \sigma_{DI}
+   + \sum_{m=1}^{n} \left[ \mathrm{cov}(IGE_{j_m}, DGE_i) + n \, \mathrm{cov}(IGE_{j_m}, IGE_i) \right] \\
+  &= \sigma_D^2 + n \, \sigma_{DI} + n \, r \left( \sigma_{DI} + n \, \sigma_I^2 \right)
+\end{aligned}
+\]
+Avec $r = 0$ :
+\[ \mathrm{cov}(P_i, TBV_i) = \sigma_D^2 + n \, \sigma_{DI} \]
+Avec $r = 1$ :
+\[ \mathrm{cov}(P_i, TBV_i) = \sigma_D^2 + 2n \, \sigma_{DI} + n^2 \sigma_I^2 = \sigma_T^2 \]
+}
+```
+
+Avec des voisines non apparentées, le phénotype ne porte que l'effet direct de la plante et la part de son effet indirect corrélée à l'effet direct.
+En culture pure ($r = 1$), le phénotype porte au contraire toute la TBV.
+
+## Étape 8. De l'équation de Price à l'équation du sélectionneur
+
+### L'équation de Price
+
+D'une génération à la suivante, la moyenne d'un caractère change pour deux raisons.
+Certaines plantes laissent plus de descendants que d'autres.
+De plus, les descendants peuvent différer de leurs parents.
+L'équation de Price (1970) sépare ces deux sources de changement.
+Pour un caractère $z$, elle s'écrit
+\[
+\bar{w} \, \Delta \bar{z} = \underbrace{\mathrm{cov}(w_i, z_i)}_{\text{sélection}} + \underbrace{\mathrm{E}(w_i \, \Delta z_i)}_{\text{transmission}} .
+\]
+La valeur sélective $w_i$ compte les descendants de la plante $i$, et $\bar{w}$ est sa moyenne dans la population.
+Le terme $\Delta z_i$ mesure l'écart entre la valeur moyenne des descendants de la plante $i$ et sa propre valeur.
+
+Le terme de transmission s'annule pour une valeur génétique additive.
+Les descendants héritent en effet en moyenne de la valeur génétique de leur parent, en l'absence de mutation, de distorsion de ségrégation, de dominance et d'épistasie.
+Pour le phénotype, ce terme ne s'annule pas.
+Une descendante n'hérite ni de l'environnement de sa mère, ni de ses voisines.
+On applique donc l'équation de Price à la valeur génétique $G$ :
+\[
+\bar{w} \, \Delta \bar{G} = \mathrm{cov}(w_i, G_i) .
+\]
+Dans le modèle classique, $G$ est la valeur génétique additive $A$, et l'égalité est le théorème secondaire de Robertson (1966).
+Avec effets indirects, $G$ est la TBV (Bijma et Wade 2008).
+L'étape 4 traduit ensuite la variation de la TBV moyenne en variation de la moyenne phénotypique.
+
+### La valeur sélective fixée par le sélectionneur
+
+Dans la nature, la valeur sélective dépend de la survie et de la fécondité.
+En sélection anthropique, le sélectionneur la fixe lui-même selon un critère de choix $C$.
+Il retient la proportion $p$ des candidats au meilleur critère et ne fait se reproduire qu'eux.
+Une plante retenue reçoit la valeur sélective relative $w_i = 1/p$, une plante écartée $w_i = 0$.
+La moyenne vaut alors $\bar{w} = 1$, et l'équation de Price se réduit à
+\[
+\Delta \bar{G} = \mathrm{cov}(w, G) .
+\]
+En sélection massale, le candidat est la plante et son critère est son phénotype.
+Pour une sélection sur indice, le candidat est le génotype et son critère est sa valeur prédite.
+L'équation de Price s'applique de la même façon aux deux niveaux.
+
+### Le différentiel de sélection du critère
+
+Appliquée au critère lui-même, la covariance avec $w$ donne son différentiel de sélection (Robertson 1966) :
+\[
+\mathrm{cov}(w, C) = \mathrm{E}(w \, C) - \bar{w} \, \bar{C} = \bar{C}_{\text{retenus}} - \bar{C} = S_C .
+\]
+Le différentiel mesure l'écart entre la moyenne des candidats retenus et celle de tous les candidats.
+Lorsque $C$ suit une loi normale et que la sélection tronque sa distribution, il vaut $S_C = \imath \, \sigma_C$.
+Cette égalité définit l'intensité de sélection $\imath$, qui ne dépend que de $p$ (Falconer et Mackay 1996).
+
+### Du critère à la valeur génétique
+
+Le sélectionneur agit sur $C$, et la valeur génétique ne répond que par son lien avec $C$.
+La régression de $G$ sur $C$ décompose la valeur génétique en une part prédite par le critère et un résidu :
+\[
+G - \bar{G} = b \, (C - \bar{C}) + \delta , \qquad b = \frac{\mathrm{cov}(C, G)}{\sigma_C^2} .
+\]
+Lorsque cette régression est linéaire, le résidu est nul en moyenne quelle que soit la valeur du critère, $\mathrm{E}(\delta \mid C) = 0$.
+Une normalité conjointe de $C$ et de $G$ suffit à garantir cette linéarité.
+Comme la valeur sélective ne dépend que de $C$, le résidu ne covarie pas avec elle :
+\[
+\mathrm{cov}(w, \delta) = \mathrm{E}\left[ w \, \mathrm{E}(\delta \mid C) \right] = 0 .
+\]
+Il reste $\mathrm{cov}(w, G) = b \, \mathrm{cov}(w, C) = b \, \imath \, \sigma_C$.
+Les deux colonnes assemblent ces résultats.
+
+```{=latex}
+\deuxcol{
+\[
+\begin{aligned}
+\Delta \bar{A} &= \mathrm{cov}(w, A) \\
+  &= \frac{\mathrm{cov}(C, A)}{\sigma_C^2} \, \mathrm{cov}(w, C) \\
+  &= \frac{\mathrm{cov}(C, A)}{\sigma_C^2} \, \imath \, \sigma_C \\
+  &= \imath \, \mathrm{cor}(C, A) \, \sigma_A
+\end{aligned}
+\]
+}{
+\[
+\begin{aligned}
+\Delta \overline{TBV} &= \mathrm{cov}(w, TBV) \\
+  &= \frac{\mathrm{cov}(C, TBV)}{\sigma_C^2} \, \mathrm{cov}(w, C) \\
+  &= \frac{\mathrm{cov}(C, TBV)}{\sigma_C^2} \, \imath \, \sigma_C \\
+  &= \imath \, \mathrm{cor}(C, TBV) \, \sigma_T
+\end{aligned}
+\]
+}
+```
+
+On retrouve l'équation du sélectionneur, $R = \imath \, \rho \, \sigma_G$.
+La précision $\rho = \mathrm{cor}(C, G)$ y mesure la corrélation entre le critère de sélection et la valeur génétique qui fait la moyenne de la génération suivante.
+Toute méthode de sélection se ramène ainsi au choix d'un critère $C$, qui fixe $\rho$.
+
+## Étape 9. Le critère de sélection fixe la précision
+
+### La sélection sur la vraie valeur génétique
+
+Si la valeur génétique était connue sans erreur, le sélectionneur la prendrait pour critère.
+La valeur sélective dépendrait alors directement de la valeur génétique de la plante.
+Avec $\rho = 1$, ce cas donne le gain maximal.
+
+```{=latex}
+\deuxcol{
+\[ C = A , \quad \rho = 1 , \quad R = \imath \, \sigma_A \]
+}{
+\[ C = TBV , \quad \rho = 1 , \quad \Delta \overline{TBV} = \imath \, \sigma_T \]
+}
+```
+
+### La sélection massale
+
+La sélection massale prend le phénotype pour critère, $C = P$.
+Sa précision découle de la covariance de l'étape 7.
+
+```{=latex}
+\deuxcol{
+\[
+\begin{aligned}
+\rho &= \frac{\mathrm{cov}(P, A)}{\sigma_P \, \sigma_A} = \frac{\sigma_A}{\sigma_P} = h \\
+R &= \imath \, h \, \sigma_A = \imath \, h^2 \sigma_P
+\end{aligned}
+\]
+}{
+\[
+\rho = \frac{\mathrm{cov}(P, TBV)}{\sigma_P \, \sigma_T}
+     = \frac{\sigma_D^2 + n \, \sigma_{DI} + n \, r \left( \sigma_{DI} + n \, \sigma_I^2 \right)}{\sigma_P \, \sigma_T}
+\]
+\[
+\Delta \overline{TBV} = \imath \, \rho \, \sigma_T
+  = \frac{\imath}{\sigma_P} \left[ \sigma_D^2 + n \, \sigma_{DI} + n \, r \left( \sigma_{DI} + n \, \sigma_I^2 \right) \right]
+\]
+Avec $r = 0$ :
+\[
+\rho = \frac{\sigma_D^2 + n \, \sigma_{DI}}{\sigma_P \, \sigma_T} , \qquad
+\Delta \overline{TBV} = \frac{\imath}{\sigma_P} \left( \sigma_D^2 + n \, \sigma_{DI} \right)
+\]
+}
+```
+
+Dans le modèle classique, la précision de la sélection massale vaut $h$ et reste positive.
+Avec effets indirects et $r = 0$, elle devient négative lorsque $\sigma_{DI} < -\sigma_D^2 / n$, soit $r_{DI} < -\sigma_D / (n \, \sigma_I)$.
+Le phénotype est alors un critère corrélé négativement à la TBV.
+La sélection massale favorise les plantes compétitives et fait baisser la moyenne de la population.
+Ce résultat est celui de Griffing (1967).
+
+Le terme $n \, r \, (\sigma_{DI} + n \, \sigma_I^2)$ montre comment l'apparentement change la précision.
+Lorsque les voisines sont apparentées, une plante sélectionnée a profité des IGE de proches qui partagent ses gènes.
+La sélection massale capte alors une partie de l'effet indirect.
+Cultiver les familles en groupes ou sélectionner sur la performance de groupes de plantes exploite ce principe (Griffing 1967 ; Muir 2005).
+
+### La sélection sur valeurs prédites
+
+Lorsque le génotype de chaque plante et celui de ses voisines sont connus, un modèle mixte prédit le DGE et l'IGE de chaque génotype (BLUP, section 5).
+La BLUP d'une combinaison linéaire d'effets est la même combinaison linéaire de leurs BLUP.
+Le sélectionneur peut alors prendre pour critère un indice $I_i = w \, \widehat{DGE}_i + (1 - w) \, \widehat{IGE}_i$, où $w$ est le poids relatif de l'effet direct.
+Sa précision vaut $\rho = \mathrm{cov}(I, TBV) / (\sigma_{\text{indice}} \, \sigma_T)$, où $\sigma_{\text{indice}}$ est l'écart-type de l'indice.
+
+```{=latex}
+\deuxcol{
+\[ C = \widehat{A} , \quad \rho = \mathrm{cor}(\widehat{A}, A) , \quad R = \imath \, \rho \, \sigma_A \]
+}{
+Avec des valeurs connues sans erreur et $r = 0$ :
+\[ \mathrm{cov}(I, TBV) = w \left( \sigma_D^2 + n \, \sigma_{DI} \right) + (1 - w) \left( \sigma_{DI} + n \, \sigma_I^2 \right) \]
+L'indice classe comme $\widehat{TBV} = \widehat{DGE} + n \, \widehat{IGE}$ lorsque
+\[ \frac{w}{1 - w} = \frac{1}{n} \iff w^\ast = \frac{1}{n + 1} \]
+La réponse vaut alors
+\[ \Delta \overline{TBV} = \imath \, \rho \, \sigma_T , \qquad \rho = \mathrm{cor}(\widehat{TBV}, TBV) \]
+}
+```
+
+Avec $n = 8$, le poids optimal vaut $w^\ast = 1/9 \approx 0{,}11$.
+Le poids $w = 1$ ne retient que l'effet direct, et le poids $w = 0$ que l'effet indirect.
+Une précision des BLUP élevée ne compense pas un mauvais choix de $w$, car le critère doit viser la TBV.
+
+## Étape 10. Le gain phénotypique observé
+
+La descendance sélectionnée est cultivée à son tour en mélange, avec la même structure de voisinage.
+D'après l'étape 4, sa moyenne phénotypique suit la moyenne des TBV.
+
+```{=latex}
+\deuxcol{
+\[ \Delta \bar{P} = \Delta \bar{A} = R \]
+}{
+\[ \Delta \bar{P} = \Delta \overline{DGE} + n \, \Delta \overline{IGE} = \Delta \overline{TBV} \]
+}
+```
+
+Dans l'application du TD 1, les plantes du bord de la grille ont moins de 8 voisines.
+Le gain affiché s'écarte donc un peu de $\Delta \overline{TBV}$ calculée avec $n = 8$.
+
+## Application numérique
+
+```{r num}
+fr <- function(x, d = 2) formatC(x, format = "f", digits = d, decimal.mark = ",")
+frm <- function(x, d = 2) sub(",", "{,}", fr(x, d), fixed = TRUE)
+i_sel <- dnorm(qnorm(0.9)) / 0.1
+vD <- 1; vI <- 0.1; rDI <- -0.6; vE <- 1; n <- 8; rho <- 0.9
+sDI <- rDI * sqrt(vD * vI)
+calc <- function(vI, sDI, r) {
+  vP  <- vD + n * (1 + (n - 1) * r) * vI + 2 * n * r * sDI + vE
+  vT  <- vD + 2 * n * sDI + n^2 * vI
+  cPT <- vD + n * sDI + n * r * (sDI + n * vI)
+  c(vP = vP, vT = vT, T2 = vT / vP, cPT = cPT, rhoP = cPT / sqrt(vP * vT),
+    mass = i_sel * cPT / sqrt(vP), pred = i_sel * rho * sqrt(vT))
+}
+tab <- cbind(calc(0, 0, 0), calc(vI, sDI, 0), calc(vI, sDI, 0.5))
+```
+
+L'exemple compare trois situations avec $\sigma_D^2 = 1$, $\sigma_E^2 = 1$, $n = 8$ et $p = 0{,}1$, soit $\imath = `r frm(i_sel)`$.
+La première n'a pas d'effet indirect.
+Les deux autres ont $\sigma_I^2 = 0{,}1$ et $r_{DI} = -0{,}6$, soit $\sigma_{DI} = `r frm(sDI, 3)`$, avec des voisines non apparentées ($r = 0$) ou apparentées ($r = 0{,}5$).
+La sélection sur valeurs prédites suppose une précision $\rho = 0{,}9$.
+
+```{r}
+lab <- c("$\\sigma_P^2$ (étape 2)", "$\\sigma_A^2$ ou $\\sigma_T^2$ (étape 5)",
+         "$h^2$ ou $T^2$ (étape 6)", "$\\mathrm{cov}(P, A)$ ou $\\mathrm{cov}(P, TBV)$ (étape 7)",
+         "Précision $\\rho$ de la sélection massale (étape 9)",
+         "Réponse massale (étape 9)", "Réponse sur valeurs prédites (étape 9)")
+knitr::kable(data.frame(lab, apply(tab, 2, fr)),
+             col.names = c("Quantité", "Sans effet indirect", "IGE, $r = 0$", "IGE, $r = 0{,}5$"),
+             align = c("l", "c", "c", "c"), row.names = FALSE)
+```
+
+Sans apparentement, le phénotype devient un critère corrélé négativement à la TBV, et la sélection massale fait baisser la moyenne alors que la variance génétique totale est forte.
+Avec $r = 0{,}5$, la même sélection massale redevient efficace, car elle capte une partie des effets indirects.
+Dans ce calcul, la réponse sur valeurs prédites ne dépend pas de $r$, car elle vise directement la TBV avec une précision supposée fixe.
+
+# Estimer les effets directs et indirects
+
+En notation matricielle, les phénotypes de toutes les plantes suivent le modèle
+\[
+\mathbf{y} = \mathbf{1} \mu + \mathbf{Z}_D \, \mathbf{d} + \mathbf{Z}_I \, \mathbf{s} + \mathbf{e} .
+\]
+La matrice d'incidence $\mathbf{Z}_D$ relie chaque plante à son génotype.
+Dans la matrice de voisinage $\mathbf{Z}_I$, l'élément $(k, j)$ compte les voisines de génotype $j$ autour de la plante $k$.
+Les vecteurs $\mathbf{d}$ et $\mathbf{s}$ rassemblent les DGE et les IGE des $I$ génotypes.
+Leur variance conjointe vaut $\mathbf{G} \otimes \mathbf{I}_I$, et la résiduelle suit $\mathbf{e} \sim \mathcal{N}(\mathbf{0}, \sigma_E^2 \mathbf{I})$.
+Les composantes de variance sont estimées par REML, puis les effets sont prédits par BLUP.
+
+L'application du TD 1 ajuste ce modèle avec le paquet R sommer (Covarrubias-Pazaran 2016).
+La fonction `covm` y déclare la covariance entre l'effet direct et l'effet indirect.
+
+```{r, echo=TRUE, eval=FALSE}
+mmes(fixed  = Pheno ~ 1,
+     random = ~ covm(vsm(ism(Focal)), vsm(ism(Zv))),
+     rcov   = ~ units,
+     data   = DATA)
+```
+
+Chaque génotype y est observé une fois par plante comme focale et environ $n$ fois par plante comme voisine.
+Plus les plantes par génotype sont nombreuses, plus les prédictions sont précises.
+À effectif total fixé, chaque génotype supplémentaire réduit pourtant le nombre de plantes par génotype.
+
+# Les mélanges d'espèces
+
+## Producteur et associé dans un mélange binaire
+
+Dans un mélange pois–orge, chaque parcelle associe un génotype de pois $i$ et un génotype d'orge $k$.
+Les grains des deux espèces sont triés à la récolte, et chaque rendement est mesuré séparément.
+Ces rendements suivent les modèles
+\[
+\begin{aligned}
+y^{\text{pois}}_{ik} &= \mu_p + DGE^{p}_i + IGE^{o}_k + e_{ik} , \\
+y^{\text{orge}}_{ik} &= \mu_o + DGE^{o}_k + IGE^{p}_i + e'_{ik} .
+\end{aligned}
+\]
+Le DGE du pois s'estime sur le rendement du pois.
+Son IGE s'estime sur le rendement de l'orge.
+Haug et al. (2021) nomment ces deux effets effet producteur et effet associé.
+
+La valeur économique d'une parcelle vaut $V = w_p \, y^{\text{pois}} + w_o \, y^{\text{orge}}$, où $w_p$ et $w_o$ sont les prix des deux grains.
+Le génotype de pois $i$ contribue à $V$ par $w_p \, DGE^p_i + w_o \, IGE^p_i$.
+De son côté, le génotype d'orge $k$ y contribue par $w_o \, DGE^o_k + w_p \, IGE^o_k$.
+Chaque espèce est donc sélectionnée sur son propre indice, qui valorise son effet sur le partenaire au prix du partenaire.
+
+## Aptitude générale et spécifique au mélange
+
+Dans un mélange variétal binaire $(i, j)$, le rendement de chaque composante s'écrit
+\[
+y_{i(j)} = \mu + DGE_i + IGE_j + (DGE \times IGE)_{ij} + \varepsilon_{i(j)} ,
+\]
+où le terme d'interaction traduit l'effet propre au couple.
+Le rendement de chaque composante est rarement mesurable dans un mélange variétal.
+Seul le rendement total du mélange est alors observé.
+Il permet d'estimer une aptitude générale au mélange par génotype et une aptitude spécifique par couple (Forst et al. 2019) :
+\[
+GMA_i = DGE_i + IGE_i , \qquad SMA_{ij} = (DGE \times IGE)_{ij} + (DGE \times IGE)_{ji} .
+\]
+Ces quantités jouent le rôle des aptitudes générale et spécifique à la combinaison d'un plan diallèle.
+Haug et al. (2021) adaptent ce formalisme aux mélanges d'espèces, où le rendement de chaque espèce est disponible.
+
+## Essais incomplets
+
+Avec 60 génotypes par espèce, on peut former $60 \times 60 = 3\,600$ mélanges pois–orge distincts.
+Aucun programme de sélection ne peut tous les tester.
+Chaque génotype n'est donc observé que dans quelques mélanges, avec des partenaires différents.
+Avec 5 mélanges par génotype, l'essai compte 300 parcelles, soit 8 % des combinaisons possibles.
+Un dispositif incomplet mais équilibré et connecté suffit à estimer les aptitudes générales, ou les DGE et les IGE (Forst et al. 2019 ; Haug et al. 2021).
+
+# Un schéma de sélection récurrente pour le pois et l'orge
+
+Chaque cycle commence par un essai en mélanges incomplets.
+Les rendements servent ensuite à prédire les DGE et les IGE des génotypes des deux espèces.
+Le sélectionneur calcule alors l'indice économique de chaque génotype et retient une proportion $p$ des meilleurs dans chaque espèce.
+Il croise ensuite au hasard les parents retenus.
+Les descendants sont enfin fixés par filiation unipare (SSD, single seed descent) avant l'essai du cycle suivant.
+
+Le pois et l'orge sont autogames.
+La SSD ne conserve qu'une graine par plante à chaque génération, sans sélection, en conditions de culture accélérée (Watson et al. 2018).
+Le pois supporte jusqu'à 5 générations par an (Cazzola et al. 2020), et l'orge davantage (Hickey et al. 2017).
+Après $k$ générations d'autofécondation depuis la F1, la proportion attendue de locus hétérozygotes vaut $(1/2)^k$.
+Cinq générations donnent ainsi des lignées homozygotes à $1 - 1/32 = 96{,}9$ %.
+
+Chaque cycle consomme de la variance génétique.
+La sélection réduit la variance des parents retenus, et un petit nombre de parents ajoute de la dérive.
+Une pression de sélection forte accélère le gain à court terme et épuise plus vite la variance disponible.
+Un programme de sélection doit donc équilibrer le gain immédiat et le gain des cycles suivants.
+
+L'application du TD 2 simule ce schéma avec le paquet R AlphaSimR (Gaynor et al. 2021).
+Chaque espèce y porte 7 chromosomes et 200 QTL additifs par chromosome.
+Ces QTL déterminent à la fois le DGE et l'IGE, avec la corrélation génétique $r_{DI}$ choisie.
+
+# Références
+
+Bijma P. 2014. The quantitative genetics of indirect genetic effects: a selective review of modelling issues. Heredity 112:61–69. doi:10.1038/hdy.2013.15.
+
+Bijma P, Muir WM, Van Arendonk JAM. 2007a. Multilevel selection 1: quantitative genetics of inheritance and response to selection. Genetics 175:277–288. doi:10.1534/genetics.106.062711.
+
+Bijma P, Muir WM, Ellen ED, Wolf JB, Van Arendonk JAM. 2007b. Multilevel selection 2: estimating the genetic parameters determining inheritance and response to selection. Genetics 175:289–299. doi:10.1534/genetics.106.062729.
+
+Bijma P, Wade MJ. 2008. The joint effects of kin, multilevel selection and indirect genetic effects on response to genetic selection. Journal of Evolutionary Biology 21:1175–1188. doi:10.1111/j.1420-9101.2008.01550.x.
+
+Bourke PM, Evers JB, Bijma P, van Apeldoorn DF, Smulders MJM, Kuyper TW, Mommer L, Bonnema G. 2021. Breeding beyond monoculture: putting the "intercrop" into crops. Frontiers in Plant Science 12:734167. doi:10.3389/fpls.2021.734167.
+
+Cazzola F, Bermejo CJ, Guindon MF, Cointry E. 2020. Speed breeding in pea (*Pisum sativum* L.), an efficient and simple system to accelerate breeding programs. Euphytica 216:178. doi:10.1007/s10681-020-02715-6.
+
+Covarrubias-Pazaran G. 2016. Genome-assisted prediction of quantitative traits using the R package sommer. PLoS ONE 11:e0156744. doi:10.1371/journal.pone.0156744.
+
+Falconer DS, Mackay TFC. 1996. Introduction to Quantitative Genetics. 4e édition. Longman, Harlow.
+
+Forst E, Enjalbert J, Allard V, Ambroise C, Krissaane I, Mary-Huard T, Robin S, Goldringer I. 2019. A generalized statistical framework to assess mixing ability from incomplete mixing designs using binary or higher order variety mixtures and application to wheat. Field Crops Research 242:107571. doi:10.1016/j.fcr.2019.107571.
+
+Gaynor RC, Gorjanc G, Hickey JM. 2021. AlphaSimR: an R package for breeding program simulations. G3 Genes|Genomes|Genetics 11:jkaa017. doi:10.1093/g3journal/jkaa017.
+
+Griffing B. 1967. Selection in reference to biological groups I. Individual and group selection applied to populations of unordered groups. Australian Journal of Biological Sciences 20:127–140. doi:10.1071/BI9670127.
+
+Haug B. 2021. Breeding for mixed cropping: lessons learned from a genetic analysis of pea (*Pisum sativum* L.) – barley (*Hordeum vulgare* L.) mixtures. Thèse de doctorat, Université Paris-Saclay. https://theses.fr/2021UPASB042.
+
+Haug B, Messmer MM, Enjalbert J, Goldringer I, Forst E, Flutre T, Mary-Huard T, Hohmann P. 2021. Advances in breeding for mixed cropping: incomplete factorials and the producer/associate concept. Frontiers in Plant Science 11:620400. doi:10.3389/fpls.2020.620400.
+
+Haug B, Messmer MM, Enjalbert J, Goldringer I, Flutre T, Mary-Huard T, Hohmann P. 2023. New insights towards breeding for mixed cropping of spring pea and barley to increase yield and yield stability. Field Crops Research 297:108923. doi:10.1016/j.fcr.2023.108923.
+
+Hickey LT, Germán SE, Pereyra SA, Diaz JE, Ziems LA, Fowler RA, Platz GJ, Franckowiak JD, Dieters MJ. 2017. Speed breeding for multiple disease resistance in barley. Euphytica 213:64. doi:10.1007/s10681-016-1803-2.
+
+Muir WM. 2005. Incorporation of competitive effects in forest tree or animal breeding programs. Genetics 170:1247–1259. doi:10.1534/genetics.104.035956.
+
+Price GR. 1970. Selection and covariance. Nature 227:520–521. doi:10.1038/227520a0.
+
+Robertson A. 1966. A mathematical model of the culling process in dairy cattle. Animal Production 8:95–108. doi:10.1017/S0003356100037752.
+
+Watson A, Ghosh S, Williams MJ, Cuddy WS, Simmonds J, Rey MD, et al. 2018. Speed breeding is a powerful tool to accelerate crop research and breeding. Nature Plants 4:23–29. doi:10.1038/s41477-017-0083-8.
+
+Wiebe GA, Petr FC, Stevens H. 1963. Interplant competition between barley genotypes. In: Hanson WD, Robinson HF (éds), Statistical Genetics and Plant Breeding. NAS-NRC Publication 982, Washington DC, p. 546–557.
+
+# Remerciements
+
+Ce cours reprend l'atelier GenAptiMel, conçu pour la formation MoBiDiv de mars 2025 par N. Salas, J. Salomon, T. Flutre et J. David.
+Il s'appuie sur des documents et des codes réalisés avec P. Bourke et L. Reig Quilis (Université de Wageningen).

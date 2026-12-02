@@ -1,0 +1,17 @@
+*~
+.Rhistory
+.Rproj.user
+*.html
+*.png
+*.jpg
+*.zip
+*.rds
+*.log
+*.aux
+*.tex
+resultats/
+# Les PDF des fiches sont versionnés, les autres non.
+*.pdf
+!fiches/*.pdf
+# Le corrigé reste hors du dépôt partagé avec les étudiants.
+enseignant/

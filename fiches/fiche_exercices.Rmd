@@ -1,0 +1,322 @@
+---
+title: "Génétique des mélanges"
+subtitle: "Fiche d'exercices. Explorer la sélection en mélange avec deux applications Shiny"
+author: "Nicolas Salas, d'après l'atelier GenAptiMel de N. Salas, J. Salomon, T. Flutre et J. David"
+date: "Option APIMET, Institut Agro Montpellier, 2026-2027"
+lang: fr
+colorlinks: true
+linkcolor: blue
+header-includes:
+  - \renewcommand{\arraystretch}{1.7}
+  - \frenchsetup{StandardItemLabels=true}
+output:
+  pdf_document:
+    toc: true
+    toc_depth: 2
+    number_sections: false
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+vide <- function(lignes, colonnes, premiere = NULL) {
+  m <- matrix("", nrow = length(lignes), ncol = length(colonnes))
+  d <- data.frame(lignes, m, check.names = FALSE)
+  names(d) <- c(if (is.null(premiere)) "" else premiere, colonnes)
+  knitr::kable(d, align = c("l", rep("c", length(colonnes))))
+}
+```
+
+# Organisation de la séance
+
+Cette fiche accompagne la fiche de cours, à laquelle renvoient les formules.
+Elle se travaille en groupes de 3 ou 4 étudiants, avec un ordinateur par groupe.
+La partie A utilise l'application du mélange variétal sur une génération.
+L'application du mélange pois–orge sur plusieurs cycles sert à la partie B.
+Les exercices marqués « pour aller plus loin » sont facultatifs.
+
+Chaque exercice suit la même démarche.
+Le groupe prédit d'abord le résultat par le calcul ou par le raisonnement.
+Il lance ensuite la simulation et compare le résultat à sa prédiction.
+Chaque simulation est un tirage aléatoire parmi d'autres, et une conclusion exige donc plusieurs répétitions.
+
+## Lancer les applications
+
+Les deux applications sont en ligne et s'ouvrent dans un navigateur, sans installation.
+
+- Partie A, mélange variétal : <https://shiny.sk8.inrae.fr/app/agap-variety-mixture>
+- Partie B, mélange pois–orge : <https://species-mixture.sk8.inrae.fr/>
+
+Le serveur peut ralentir lorsque toute la promotion lance des simulations en même temps.
+Dans ce cas, ou sans connexion, lancez les copies du dépôt sur votre ordinateur.
+Ouvrez R ou RStudio à la racine du dépôt, installez les paquets si nécessaire, puis lancez l'application voulue.
+
+```{r, echo=TRUE, eval=FALSE}
+install.packages(c("shiny", "sommer", "AlphaSimR", "MASS", "tidyverse",
+                   "data.table", "shinycssloaders", "corrplot", "ggpubr",
+                   "patchwork"))
+shiny::runApp("apps/01_melange_varietal")   # partie A
+shiny::runApp("apps/02_melange_pois_orge")  # partie B
+```
+
+L'intensité de sélection $\imath$ associée à une proportion sélectionnée $p$ se calcule dans R :
+
+```{r, echo=TRUE, eval=FALSE}
+intensite <- function(p) dnorm(qnorm(1 - p)) / p
+intensite(0.1)   # 1,75
+```
+
+# Partie A. Mélange variétal sur une génération
+
+## Présentation de l'application
+
+L'application simule $N$ génotypes, chacun répété en $rep$ plantes.
+Les plantes sont placées au hasard sur une grille carrée, et chacune a au plus 8 voisines.
+Au bord de la grille, les plantes en ont moins.
+Le DGE et l'IGE de chaque génotype sont tirés dans une loi normale bivariée de variances $\sigma_D^2$ et $\sigma_I^2$ et de corrélation $r_{DI}$.
+Chaque phénotype additionne le DGE de la plante, les IGE de ses voisines et un effet environnemental.
+
+Le bouton rouge « Étape 1 » génère la population initiale.
+Il ajuste aussi le modèle mixte qui prédit le DGE et l'IGE de chaque génotype (BLUP).
+L'onglet « Inférence statistique » compare ces prédictions aux vraies valeurs.
+
+Le bouton bleu « Étape 2 » applique deux sélections à la même population.
+La sélection massale retient la proportion $p$ des plantes au meilleur phénotype.
+De son côté, la sélection sur indice retient la proportion $p$ des génotypes au meilleur indice $I = w \, \widehat{DGE} + (1-w) \, \widehat{IGE}$.
+L'application tire ensuite une nouvelle génération pour chaque sélection, puis calcule le gain phénotypique.
+Les onglets « Sélection » et « Résumé » affichent les résultats.
+
+Chaque clic sur « Étape 2 » tire une nouvelle descendance à partir des mêmes parents sélectionnés.
+Plusieurs clics mesurent donc la variabilité due à la descendance.
+Une nouvelle population initiale exige un nouveau clic sur « Étape 1 ».
+
+Sauf indication contraire, les paramètres par défaut sont les suivants.
+
+```{r}
+knitr::kable(data.frame(
+  Paramètre = c("Nombre de génotypes N", "Plantes par génotype rep",
+                "Variance des DGE", "Variance des IGE",
+                "Corrélation DGE–IGE", "Variance environnementale",
+                "Pression de sélection p", "Poids du DGE dans l'indice w"),
+  Valeur = c("50", "5", "1", "0,125", "-0,8", "1", "environ 0,1", "0,5")),
+  align = c("l", "c"))
+```
+
+## Exercice A1. Prédire avant de simuler
+
+Utilisez les paramètres par défaut et $n = 8$ voisines.
+
+1. Calculez la covariance $\sigma_{DI}$.
+2. Calculez la variance phénotypique $\sigma_P^2$ et l'héritabilité classique $h^2 = \sigma_D^2 / \sigma_P^2$.
+3. Calculez la variance de la valeur génétique totale $\sigma_T^2$ et le rapport $T^2 = \sigma_T^2 / \sigma_P^2$. Comment un rapport supérieur à 1 est-il possible ?
+4. Quel phénotype moyen obtient-on en cultivant un génotype en culture pure ? Reliez votre réponse à la TBV.
+5. Calculez $\mathrm{cov}(P, TBV)$. Quel signe prévoyez-vous pour la réponse à la sélection massale ? Estimez sa valeur pour $p = 0{,}1$.
+6. Quelle valeur de $w$ fait classer les génotypes par l'indice comme par leur TBV ?
+
+```{r}
+vide(c("$\\sigma_{DI}$", "$\\sigma_P^2$", "$h^2$", "$\\sigma_T^2$", "$T^2$",
+       "$\\mathrm{cov}(P, TBV)$", "$\\Delta \\overline{TBV}$ massale", "$w^\\ast$"),
+     c("Valeur prédite"), "Quantité")
+```
+
+## Exercice A2. Lire les sorties de l'application
+
+1. Générez la population initiale avec les paramètres par défaut.
+2. Dans l'onglet « Résumé », comparez la variance phénotypique simulée à votre prédiction de l'exercice A1. Les plantes du bord expliquent-elles un écart ?
+3. Dans l'onglet « Inférence statistique », estimez à l'œil la précision des prédictions des DGE et des IGE. Relevez les corrélations entre vraies valeurs et prédictions dans le graphique de corrélations de l'onglet « Résumé ».
+4. Le nuage des vrais DGE et IGE reflète-t-il la corrélation choisie ? Retrouve-t-on cette corrélation dans le nuage des valeurs prédites ?
+
+## Exercice A3. Le cas classique sans effet indirect
+
+1. Quelles valeurs des paramètres représentent une situation sans interaction génétique entre voisines ? Fixez-les.
+2. Prédisez le gain de la sélection massale par $R = \imath \, \sigma_D^2 / \sigma_P$.
+3. Lancez une population, puis sélectionnez avec $w = 1$. Cliquez 5 fois sur « Étape 2 » et notez les gains des deux sélections.
+4. La sélection sur indice fait-elle mieux que la sélection massale ? Expliquez l'écart par le nombre de plantes par génotype qui entrent dans chaque prédiction.
+
+```{r}
+vide(paste("Clic", 1:5), c("Gain massal", "Gain indice (w = 1)"))
+```
+
+## Exercice A4. Le paradoxe de Griffing
+
+1. Revenez aux paramètres par défaut. Lancez une population et cliquez 5 fois sur « Étape 2 ». Notez les gains de la sélection massale. Le signe correspond-il à votre prédiction de l'exercice A1 ?
+2. Expliquez avec vos mots pourquoi la sélection des meilleures plantes fait baisser la moyenne de la population.
+3. Faites varier la corrélation $r_{DI}$ en gardant les autres paramètres. Pour chaque valeur, générez une nouvelle population et relevez la moyenne de 3 gains massaux.
+4. Tracez le gain massal en fonction de $r_{DI}$. Relevez la valeur de $r_{DI}$ où le gain s'annule.
+5. Comparez-la à la valeur théorique $r_{DI} = -\sigma_D / (n \, \sigma_I)$. Proposez une explication à l'écart éventuel.
+
+```{r}
+vide(c("-1", "-0,8", "-0,6", "-0,4", "-0,2", "0", "0,4"),
+     c("Gain massal moyen", "Gain indice (w = 0,1)"), "$r_{DI}$")
+```
+
+## Exercice A5. Choisir le poids de l'indice
+
+1. Revenez aux paramètres par défaut et générez une population.
+2. Sans la régénérer, faites varier $w$ et relevez la moyenne de 3 gains de la sélection sur indice pour chaque valeur.
+3. Tracez le gain en fonction de $w$. Où se situe l'optimum ? Comparez-le à la valeur $w^\ast$ de l'exercice A1.
+4. Au-delà d'un seuil de $w$, le gain devient négatif. Retrouvez ce seuil par le calcul, en cherchant la valeur de $w$ qui annule $\mathrm{cov}(I, TBV)$.
+5. La sélection avec $w = 1$ s'appuie sur des valeurs génétiques prédites. Pourquoi échoue-t-elle comme la sélection massale ?
+
+```{r}
+vide(c("0", "0,1", "0,125", "0,25", "0,5", "0,75", "1"),
+     c("Gain moyen (indice)"), "$w$")
+```
+
+## Exercice A6. Répartir l'effort entre génotypes et répétitions
+
+Le nombre total de plantes est fixé à 250 environ.
+
+1. Testez les combinaisons du tableau avec les autres paramètres par défaut et $w = 0{,}1$.
+2. Pour chaque combinaison, relevez les précisions des DGE et des IGE et la moyenne de 3 gains de la sélection sur indice.
+3. Comment la précision évolue-t-elle avec le nombre de plantes par génotype ? Et le gain ?
+4. Avec $N = 10$ et $p = 0{,}1$, combien de génotypes sont retenus ? L'application conserve la même variance génétique dans la génération suivante. Que se passerait-il dans un vrai programme de sélection ?
+
+```{r}
+vide(c("250 × 1", "125 × 2", "50 × 5", "25 × 10", "10 × 25"),
+     c("Précision DGE", "Précision IGE", "Gain moyen (indice)"), "N × rep")
+```
+
+## Exercice A7. Pour aller plus loin
+
+1. Faites varier la variance environnementale. Quelle sélection y est la plus sensible ?
+2. Fixez $r_{DI} = 0{,}4$. La sélection massale reste-t-elle loin de la sélection sur indice ? Dans quelles situations biologiques une corrélation positive est-elle plausible ?
+
+## Synthèse de la partie A
+
+Rédigez une dizaine de lignes.
+Dans quelles situations la sélection massale au sein d'un mélange variétal ou d'une variété-population devient-elle contre-productive ?
+Quelle information faut-il recueillir pour sélectionner sur la valeur génétique totale ?
+Discutez ces conditions pour une sélection paysanne au champ.
+
+# Partie B. Mélange pois–orge sur plusieurs cycles
+
+## Présentation de l'application
+
+L'application simule un programme de sélection récurrente pour un mélange de pois (*Pisum sativum*) et d'orge (*Hordeum vulgare*).
+Son schéma est décrit dans la dernière section de la fiche de cours.
+Chaque espèce compte $nCrosses \times nProgeny$ lignées, 60 avec les valeurs par défaut.
+Une lignée est testée dans $nrep$ mélanges binaires, avec des partenaires différents de l'autre espèce.
+Le DGE et l'IGE de chaque lignée sont prédits par modèle mixte.
+Les lignées sont ensuite sélectionnées sur leur indice économique, croisées au hasard et fixées par SSD.
+
+Les curseurs d'héritabilité règlent la part non héritable du DGE et de l'IGE exprimés au champ.
+Une erreur de parcelle de variance 1 s'y ajoute.
+Les tableaux et les graphiques suivent les vraies valeurs génétiques moyennes et les variances génétiques à chaque cycle.
+
+Cochez « Fixer une graine » pour reproduire exactement une simulation.
+Le bouton « Exporter les données » enregistre un fichier CSV avec une ligne par cycle.
+Les colonnes préfixées par M_ contiennent les valeurs génétiques moyennes, et celles préfixées par V_ les variances génétiques.
+Dans les noms de colonnes, D désigne l'effet direct et I l'effet indirect.
+
+La valeur génétique du mélange se calcule à partir des moyennes.
+Le rendement du pois dépend du DGE du pois et de l'IGE de l'orge, et inversement.
+Avec les prix $w_p$ et $w_o$, la valeur du mélange vaut donc
+\[
+V = w_p \, (M\_D\_pea + M\_I\_barley) + w_o \, (M\_D\_barley + M\_I\_pea) .
+\]
+
+## Exercice B1. Lire le dispositif
+
+Lancez une simulation avec les paramètres par défaut et la graine 2024.
+
+1. Combien de mélanges pois–orge distincts peut-on former avec 60 lignées par espèce ? Dans l'onglet « Échantillonnage réduit », combien en observe-t-on par cycle ? Quelle fraction cela représente-t-il ?
+2. Retrouvez les valeurs du tableau « Ressources nécessaires » à partir des paramètres. Écrivez la formule du nombre de parcelles et celle du nombre de pots SSD par cycle.
+3. Combien de parents sont retenus par espèce à chaque cycle ?
+4. Après 5 générations de SSD, quelle proportion des locus reste hétérozygote en moyenne ?
+
+## Exercice B2. Écrire les indices
+
+1. Écrivez l'indice de sélection d'une lignée de pois et celui d'une lignée d'orge avec $w_p = w_o = 1$. Quelle BLUP de quel modèle entre dans chaque terme ?
+2. Dans un mélange binaire, chaque plante n'a qu'un partenaire ($n = 1$). Calculez $\sigma_T^2$ du pois avec les paramètres par défaut et comparez-la à $\sigma_D^2$.
+3. Calculez $\mathrm{cov}(DGE, TBV)$. Une sélection sur le seul effet direct ferait-elle progresser la TBV ?
+4. Comparez avec la partie A, où chaque plante avait 8 voisines. Quel rôle joue le nombre de voisines ?
+
+## Exercice B3. Changer les prix
+
+L'orge n'a plus de valeur marchande, et seul le pois est vendu : $w_o = 0$.
+
+1. Avant de simuler, réécrivez les deux indices. Prédisez l'évolution des quatre valeurs génétiques moyennes au fil des cycles.
+2. Lancez 3 simulations avec les graines 1, 2 et 3. Relevez les valeurs au dernier cycle.
+3. Pourquoi l'effet direct de l'orge baisse-t-il alors qu'aucun indice ne le pénalise ?
+4. Comparez avec $w_p = w_o = 1$. Quelle stratégie de prix ferait progresser les deux espèces ?
+
+```{r}
+vide(c("w_o = 1, graine 1", "w_o = 1, graine 2", "w_o = 1, graine 3",
+       "w_o = 0, graine 1", "w_o = 0, graine 2", "w_o = 0, graine 3"),
+     c("M_D_pea", "M_I_pea", "M_D_barley", "M_I_barley"), "Scénario")
+```
+
+## Exercice B4. La corrélation entre effets direct et indirect
+
+1. Faites varier la corrélation DGE–IGE des deux espèces simultanément.
+2. Pour chaque valeur, lancez 3 simulations et calculez la valeur du mélange $V$ au dernier cycle.
+3. Comment la corrélation agit-elle sur le gain ? Reliez ce résultat à la variance $\sigma_T^2$.
+
+```{r}
+vide(c("-1", "-0,5", "0", "0,5"), c("V graine 1", "V graine 2", "V graine 3", "V moyenne"), "$r_{DI}$")
+```
+
+## Exercice B5. Gain immédiat et variance restante
+
+1. Comparez les pressions de sélection 0,05, 0,2 et 0,5 avec 3 graines chacune.
+2. Relevez la valeur du mélange et les variances génétiques directes au dernier cycle.
+3. Quelle pression donne le meilleur gain au bout de 3 cycles ? Laquelle conserve le plus de variance ?
+4. Portez le nombre de cycles à 6. Le classement des pressions change-t-il ?
+
+```{r}
+vide(c("0,05", "0,2", "0,5"), c("V moyenne", "V_D_pea", "V_D_barley"), "$p$")
+```
+
+## Exercice B6. Optimiser un programme sous contraintes
+
+Votre groupe dirige un programme de sélection pour le mélange pois–orge.
+Il dispose de 6 ans, de 400 parcelles d'essai par an et de 400 pots de SSD par an.
+L'objectif est la valeur génétique du mélange $V$ la plus élevée au bout des 6 ans, avec $w_p = w_o = 1$.
+Les paramètres génétiques restent ceux par défaut.
+
+Le décompte des ressources suit les règles ci-dessous.
+
+- Un cycle dure une année d'essai au champ plus $SSDgen / 5$ années de SSD, à raison de 5 générations par an. La durée totale vaut donc $nrounds \times (1 + SSDgen/5)$ et ne doit pas dépasser 6 ans.
+- Un essai occupe $nrep \times nCrosses \times nProgeny$ parcelles, au plus 400.
+- La SSD occupe $nCrosses \times nProgeny$ pots à chaque génération. Avec 5 générations par an, la contrainte impose $nCrosses \times nProgeny \le 80$.
+
+Le tableau « Ressources nécessaires » de l'application ne compte que les années de SSD.
+Ajoutez vous-même l'année d'essai de chaque cycle.
+Les paramètres par défaut respectent ces contraintes et servent de référence.
+
+1. Proposez au moins deux stratégies en plus de la référence. Jouez par exemple sur le nombre de générations de SSD contre le nombre de cycles, sur le nombre de mélanges par lignée contre le nombre de lignées, ou sur la pression de sélection.
+2. Vérifiez par écrit que chaque stratégie respecte les contraintes.
+3. Lancez 5 simulations par stratégie, avec les graines 1 à 5. Exportez chaque résultat en nommant le fichier par la stratégie et la graine, par exemple A_1, A_2, et ainsi de suite. N'utilisez pas le caractère « _ » dans le nom de la stratégie.
+4. Rassemblez les fichiers dans un dossier `resultats` et analysez-les avec le script ci-dessous.
+5. Présentez vos stratégies, leur valeur moyenne $V$, sa variabilité et les variances restantes. Justifiez votre choix en une dizaine de lignes.
+6. Que perd-on en réduisant le nombre de générations de SSD ? Pourquoi la variance restante compte-t-elle pour la suite du programme ?
+
+```{r, echo=TRUE, eval=FALSE}
+library(dplyr)
+w_p <- 1; w_o <- 1
+fichiers <- list.files("resultats", pattern = "\\.csv$", full.names = TRUE)
+res <- bind_rows(lapply(fichiers, function(f) {
+  d <- read.csv(f)
+  d$cycle <- d$X
+  d$fichier <- basename(f)
+  d
+}))
+res <- res %>%
+  mutate(strategie = sub("_.*", "", fichier),
+         V = w_p * (M_D_pea + M_I_barley) + w_o * (M_D_barley + M_I_pea))
+res %>%
+  group_by(fichier) %>% filter(cycle == max(cycle)) %>% ungroup() %>%
+  group_by(strategie) %>%
+  summarise(cycles = mean(cycle), V_moy = mean(V), V_sd = sd(V),
+            V_D_pea = mean(V_D_pea), V_D_barley = mean(V_D_barley),
+            repetitions = n())
+```
+
+```{r}
+vide(c("Référence", "Stratégie A", "Stratégie B", "Stratégie C"),
+     c("nrep", "nCrosses × nProgeny", "p", "SSDgen", "nrounds", "Années", "V moyenne", "V écart-type"),
+     "Stratégie")
+```
