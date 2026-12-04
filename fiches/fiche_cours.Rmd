@@ -34,18 +34,20 @@ Un panel compte $I$ génotypes d'une même espèce, indexés par $i$.
 Chaque génotype est semé en micro-parcelle pure dans $J$ blocs complets indexés par $j$.
 Le rendement observé $y_{ij}$ suit le modèle linéaire mixte
 \[
-y_{ij} = \mu + A_i + \beta_j + \varepsilon_{ij},
+y_{ij} = \mu + G_i + \beta_j + \varepsilon_{ij},
 \]
-où $A_i \sim \mathcal{N}(0, \sigma_A^2)$ est la valeur génétique additive du génotype $i$ (breeding value), $\beta_j$ l'effet du bloc $j$ et $\varepsilon_{ij} \sim \mathcal{N}(0, \sigma_E^2)$ la résiduelle.
-Par construction, les $A_i$ et les $\varepsilon_{ij}$ sont indépendants.
+où $G_i \sim \mathcal{N}(0, \sigma_G^2)$ est la valeur génétique du génotype $i$, $\beta_j$ l'effet du bloc $j$ et $\varepsilon_{ij} \sim \mathcal{N}(0, \sigma_E^2)$ la résiduelle.
+Toute la suite suppose cette valeur génétique additive.
+Elle somme alors les effets moyens des allèles, sans dominance ni épistasie, et correspond à la breeding value des auteurs anglophones.
+Par construction, les $G_i$ et les $\varepsilon_{ij}$ sont indépendants.
 
-L'héritabilité $h^2 = \sigma_A^2 / \sigma_P^2$ rapporte la variance génétique additive à la variance phénotypique.
+L'héritabilité $h^2 = \sigma_G^2 / \sigma_P^2$ rapporte la variance génétique additive à la variance phénotypique.
 Elle prédit la réponse à la sélection par l'équation du sélectionneur
 \[
-R = h^2 S = \imath \, \rho \, \sigma_A ,
+R = h^2 S = \imath \, \rho \, \sigma_G ,
 \]
 où $S$ est le différentiel de sélection, $\imath$ l'intensité de sélection et $\rho$ la corrélation entre les valeurs génétiques vraies et leurs prédictions.
-Les prédictions des $A_i$ servent ensuite à choisir les parents de la génération suivante.
+Les prédictions des $G_i$ servent ensuite à choisir les parents de la génération suivante.
 
 # Le voisinage modifie le phénotype
 
@@ -151,7 +153,7 @@ Dans le modèle avec effets indirects, chaque voisine apporte son IGE et son eff
 
 ```{=latex}
 \deuxcol{
-\[ P_i = A_i + E_i \]
+\[ P_i = G_i + E_i \]
 }{
 \[ P_i = DGE_i + E_{D,i} + \sum_{m=1}^{n} \left( IGE_{j_m} + E_{I,j_m} \right) \]
 }
@@ -167,8 +169,8 @@ Le modèle classique ne fait intervenir que la plante elle-même, et l'apparente
 \deuxcol{
 \[
 \begin{aligned}
-\sigma_P^2 &= \mathrm{Var}(A_i) + \mathrm{Var}(E_i) \\
-           &= \sigma_A^2 + \sigma_E^2
+\sigma_P^2 &= \mathrm{Var}(G_i) + \mathrm{Var}(E_i) \\
+           &= \sigma_G^2 + \sigma_E^2
 \end{aligned}
 \]
 }{
@@ -198,7 +200,7 @@ Avec $r = 0$, toutes les covariances entre plantes distinctes s'annulent.
 
 ```{=latex}
 \deuxcol{
-\[ \sigma_P^2 = \sigma_A^2 + \sigma_E^2 \]
+\[ \sigma_P^2 = \sigma_G^2 + \sigma_E^2 \]
 \begin{center}(inchangée)\end{center}
 }{
 \[ \sigma_P^2 = \sigma_D^2 + n \, \sigma_I^2 + \sigma_{E_D}^2 + n \, \sigma_{E_I}^2 \]
@@ -248,7 +250,7 @@ En sommant les phénotypes de toutes les plantes, chaque IGE est donc compté $n
 
 ```{=latex}
 \deuxcol{
-\[ \bar{P} = \bar{A} \]
+\[ \bar{P} = \bar{G} \]
 }{
 \[
 \sum_i \sum_{m=1}^{n} IGE_{j_m(i)} = n \sum_k IGE_k
@@ -262,14 +264,14 @@ La moyenne de la population se lit donc sur la valeur génétique totale de chaq
 \[
 TBV_k = DGE_k + n \, IGE_k , \qquad \bar{P} = \overline{TBV} .
 \]
-La TBV joue le rôle de $A$ dans le modèle classique.
+La TBV joue le rôle de $G$ dans le modèle classique.
 Elle vaut aussi la performance génétique d'un génotype en culture pure, où ses $n$ voisines lui sont identiques.
 
 ## Étape 5. La variance génétique héritable
 
 ```{=latex}
 \deuxcol{
-\[ \sigma_A^2 = \mathrm{Var}(A_i) \]
+\[ \sigma_G^2 = \mathrm{Var}(G_i) \]
 }{
 \[
 \begin{aligned}
@@ -289,7 +291,7 @@ Avec $n = 8$, la variance vaut $\sigma_T^2 = \sigma_D^2 + 16 \, \sigma_{DI} + 64
 
 ```{=latex}
 \deuxcol{
-\[ h^2 = \frac{\sigma_A^2}{\sigma_P^2} \le 1 \]
+\[ h^2 = \frac{\sigma_G^2}{\sigma_P^2} \le 1 \]
 }{
 \[ T^2 = \frac{\sigma_T^2}{\sigma_P^2} = \frac{\sigma_D^2 + 2n \, \sigma_{DI} + n^2 \sigma_I^2}{\sigma_D^2 + n \, \sigma_I^2 + \sigma_{E_D}^2 + n \, \sigma_{E_I}^2} \quad (r = 0) \]
 }
@@ -309,8 +311,8 @@ La réponse à la sélection massale dépend de la covariance entre ce que l'on 
 \deuxcol{
 \[
 \begin{aligned}
-\mathrm{cov}(P_i, A_i) &= \mathrm{cov}(A_i + E_i, A_i) \\
-                       &= \sigma_A^2
+\mathrm{cov}(P_i, G_i) &= \mathrm{cov}(G_i + E_i, G_i) \\
+                       &= \sigma_G^2
 \end{aligned}
 \]
 }{
@@ -333,56 +335,44 @@ Avec $r = 1$ :
 Avec des voisines non apparentées, le phénotype ne porte que l'effet direct de la plante et la part de son effet indirect corrélée à l'effet direct.
 En culture pure ($r = 1$), le phénotype porte au contraire toute la TBV.
 
-## Étape 8. De l'équation de Price à l'équation du sélectionneur
+## Étape 8. Le gain génétique se lit sur les parents retenus
 
-### L'équation de Price
+### Le gain génétique
 
-D'une génération à la suivante, la moyenne d'un caractère change pour deux raisons.
-Certaines plantes laissent plus de descendants que d'autres.
-De plus, les descendants peuvent différer de leurs parents.
-L'équation de Price (1970) sépare ces deux sources de changement.
-Pour un caractère $z$, elle s'écrit
-\[
-\bar{w} \, \Delta \bar{z} = \underbrace{\mathrm{cov}(w_i, z_i)}_{\text{sélection}} + \underbrace{\mathrm{E}(w_i \, \Delta z_i)}_{\text{transmission}} .
-\]
-La valeur sélective $w_i$ compte les descendants de la plante $i$, et $\bar{w}$ est sa moyenne dans la population.
-Le terme $\Delta z_i$ mesure l'écart entre la valeur moyenne des descendants de la plante $i$ et sa propre valeur.
-
-Le terme de transmission s'annule pour une valeur génétique additive.
-Les descendants héritent en effet en moyenne de la valeur génétique de leur parent, en l'absence de mutation, de distorsion de ségrégation, de dominance et d'épistasie.
-Pour le phénotype, ce terme ne s'annule pas.
-Une descendante n'hérite ni de l'environnement de sa mère, ni de ses voisines.
-On applique donc l'équation de Price à la valeur génétique $G$ :
-\[
-\bar{w} \, \Delta \bar{G} = \mathrm{cov}(w_i, G_i) .
-\]
-Dans le modèle classique, $G$ est la valeur génétique additive $A$, et l'égalité est le théorème secondaire de Robertson (1966).
-Avec effets indirects, $G$ est la TBV (Bijma et Wade 2008).
-L'étape 4 traduit ensuite la variation de la TBV moyenne en variation de la moyenne phénotypique.
-
-### La valeur sélective fixée par le sélectionneur
-
-Dans la nature, la valeur sélective dépend de la survie et de la fécondité.
-En sélection anthropique, le sélectionneur la fixe lui-même selon un critère de choix $C$.
+Le sélectionneur classe les candidats selon un critère de choix $C$.
 Il retient la proportion $p$ des candidats au meilleur critère et ne fait se reproduire qu'eux.
-Une plante retenue reçoit la valeur sélective relative $w_i = 1/p$, une plante écartée $w_i = 0$.
-La moyenne vaut alors $\bar{w} = 1$, et l'équation de Price se réduit à
-\[
-\Delta \bar{G} = \mathrm{cov}(w, G) .
-\]
 En sélection massale, le candidat est la plante et son critère est son phénotype.
 Pour une sélection sur indice, le candidat est le génotype et son critère est sa valeur prédite.
-L'équation de Price s'applique de la même façon aux deux niveaux.
 
-### Le différentiel de sélection du critère
-
-Appliquée au critère lui-même, la covariance avec $w$ donne son différentiel de sélection (Robertson 1966) :
+Les descendants héritent en moyenne de la valeur génétique des parents retenus.
+Chez une espèce autogame, chaque lignée retenue transmet sa propre valeur génétique.
+Une espèce allogame donne le même résultat en moyenne lorsque les parents retenus se croisent au hasard.
+Cette transmission découle de l'additivité de $G$, en l'absence de mutation et de distorsion de ségrégation.
+Le gain génétique vaut donc
 \[
-\mathrm{cov}(w, C) = \mathrm{E}(w \, C) - \bar{w} \, \bar{C} = \bar{C}_{\text{retenus}} - \bar{C} = S_C .
+\Delta \bar{G} = \bar{G}_{\text{retenus}} - \bar{G} .
 \]
-Le différentiel mesure l'écart entre la moyenne des candidats retenus et celle de tous les candidats.
-Lorsque $C$ suit une loi normale et que la sélection tronque sa distribution, il vaut $S_C = \imath \, \sigma_C$.
-Cette égalité définit l'intensité de sélection $\imath$, qui ne dépend que de $p$ (Falconer et Mackay 1996).
+Avec effets indirects, la TBV prend la place de $G$, et l'étape 4 traduit la variation de la TBV moyenne en variation de la moyenne phénotypique.
+
+Le phénotype ne se transmet qu'en partie.
+Une descendante n'hérite ni de l'environnement de sa mère, ni de ses voisines.
+Les plantes retenues devaient une partie de leur avance à ces causes, et leur descendance ne la reçoit pas.
+
+### Le différentiel de sélection
+
+Le différentiel de sélection mesure l'avance des retenus sur le critère :
+\[
+S_C = \bar{C}_{\text{retenus}} - \bar{C} .
+\]
+Lorsque $C$ suit une loi normale, le sélectionneur retient les candidats au-dessus d'un seuil $t$, exprimé en écarts-types.
+Ce seuil laisse la proportion $p$ des candidats au-dessus de lui.
+Le différentiel vaut alors
+\[
+S_C = \imath \, \sigma_C , \qquad \imath = \frac{\varphi(t)}{p} ,
+\]
+où $\varphi$ est la densité de la loi normale centrée réduite.
+L'intensité de sélection $\imath$ ne dépend donc que de $p$ (Falconer et Mackay 1996).
+Elle vaut 1,75 pour $p = 0{,}1$.
 
 ### Du critère à la valeur génétique
 
@@ -391,52 +381,108 @@ La régression de $G$ sur $C$ décompose la valeur génétique en une part préd
 \[
 G - \bar{G} = b \, (C - \bar{C}) + \delta , \qquad b = \frac{\mathrm{cov}(C, G)}{\sigma_C^2} .
 \]
-Lorsque cette régression est linéaire, le résidu est nul en moyenne quelle que soit la valeur du critère, $\mathrm{E}(\delta \mid C) = 0$.
+Lorsque cette régression est linéaire, le résidu est nul en moyenne pour toute valeur du critère.
 Une normalité conjointe de $C$ et de $G$ suffit à garantir cette linéarité.
-Comme la valeur sélective ne dépend que de $C$, le résidu ne covarie pas avec elle :
+Le tri porte sur $C$ seul.
+Les retenus ont donc un résidu moyen nul, et la moyenne de la régression sur les retenus donne
 \[
-\mathrm{cov}(w, \delta) = \mathrm{E}\left[ w \, \mathrm{E}(\delta \mid C) \right] = 0 .
+\bar{G}_{\text{retenus}} - \bar{G} = b \, (\bar{C}_{\text{retenus}} - \bar{C}) = b \, S_C .
 \]
-Il reste $\mathrm{cov}(w, G) = b \, \mathrm{cov}(w, C) = b \, \imath \, \sigma_C$.
+La figure \ref{fig:selection} illustre cette moyenne sur les retenus.
+
+```{r selection, fig.width=5.5, fig.height=4.2, out.width="72%", fig.align="center", fig.cap="Sélection par troncature sur le critère $C$, simulée pour 500 candidats avec $\\mathrm{cor}(C, G) = 0{,}6$ et $p = 0{,}1$. Les candidats retenus dépassent le seuil $t$ et figurent en noir. La droite est la régression de $G$ sur $C$, de pente $b$. Les résidus $\\delta$ des retenus se compensent en moyenne. Le point blanc porte les moyennes attendues des retenus et se place sur la droite ; leur valeur génétique dépasse $\\bar{G}$ de $b \\, S_C$."}
+set.seed(3)
+p <- 0.1; rCG <- 0.6; N <- 500
+x <- MASS::mvrnorm(N, c(0, 0), matrix(c(1, rCG, rCG, 1), 2))
+C <- x[, 1]; G <- x[, 2]
+t <- qnorm(1 - p); i <- dnorm(t) / p; b <- rCG
+ret <- C > t
+par(mar = c(4, 5.5, 1.5, 1))
+plot(C, G, pch = 19, cex = 0.5, col = ifelse(ret, "grey10", "grey75"),
+     xlim = c(-3.2, 3.6), ylim = c(-3, 3), axes = FALSE,
+     xlab = "Critère de sélection C", ylab = "")
+mtext("Valeur génétique G", side = 2, line = 4)
+box(col = "grey60")
+axis(1, at = c(0, i), labels = c(expression(bar(C)), expression(bar(C)[retenus])))
+axis(2, at = c(0, b * i), labels = c(expression(bar(G)), expression(bar(G)[retenus])), las = 1)
+u <- par("usr")
+segments(0, u[3], 0, 0, lty = 3, col = "grey40")
+segments(u[1], 0, 0, 0, lty = 3, col = "grey40")
+segments(i, u[3], i, b * i, lty = 3, col = "grey40")
+segments(u[1], b * i, i, b * i, lty = 3, col = "grey40")
+abline(a = 0, b = b, lwd = 2)
+text(-2.2, b * -2.2, expression("pente " * b), pos = 3, offset = 0.8)
+abline(v = t, lty = 2)
+text(t, u[4], expression("seuil " * t), adj = c(1.1, 1.4), cex = 0.9)
+for (k in which(ret)[c(14, 25)]) {
+  segments(C[k], b * C[k], C[k], G[k], lwd = 1.5)
+  text(C[k], (G[k] + b * C[k]) / 2, expression(delta), pos = 4, offset = 0.3)
+}
+points(i, b * i, pch = 21, bg = "white", cex = 1.5, lwd = 1.5)
+arrows(0, -2.8, i, -2.8, length = 0.07, code = 3)
+text(i / 2, -2.8, expression(S[C]), pos = 3)
+arrows(-2.8, 0, -2.8, b * i, length = 0.07, code = 3)
+text(-2.8, b * i / 2, expression(Delta * bar(G) == b ~ S[C]), pos = 4)
+```
+
 Les deux colonnes assemblent ces résultats.
 
 ```{=latex}
 \deuxcol{
 \[
 \begin{aligned}
-\Delta \bar{A} &= \mathrm{cov}(w, A) \\
-  &= \frac{\mathrm{cov}(C, A)}{\sigma_C^2} \, \mathrm{cov}(w, C) \\
-  &= \frac{\mathrm{cov}(C, A)}{\sigma_C^2} \, \imath \, \sigma_C \\
-  &= \imath \, \mathrm{cor}(C, A) \, \sigma_A
+\Delta \bar{G} &= \frac{\mathrm{cov}(C, G)}{\sigma_C^2} \, S_C \\
+  &= \frac{\mathrm{cov}(C, G)}{\sigma_C^2} \, \imath \, \sigma_C \\
+  &= \imath \, \frac{\mathrm{cov}(C, G)}{\sigma_C} \\
+  &= \imath \, \mathrm{cor}(C, G) \, \sigma_G
 \end{aligned}
 \]
 }{
 \[
 \begin{aligned}
-\Delta \overline{TBV} &= \mathrm{cov}(w, TBV) \\
-  &= \frac{\mathrm{cov}(C, TBV)}{\sigma_C^2} \, \mathrm{cov}(w, C) \\
+\Delta \overline{TBV} &= \frac{\mathrm{cov}(C, TBV)}{\sigma_C^2} \, S_C \\
   &= \frac{\mathrm{cov}(C, TBV)}{\sigma_C^2} \, \imath \, \sigma_C \\
+  &= \imath \, \frac{\mathrm{cov}(C, TBV)}{\sigma_C} \\
   &= \imath \, \mathrm{cor}(C, TBV) \, \sigma_T
 \end{aligned}
 \]
 }
 ```
 
-On retrouve l'équation du sélectionneur, $R = \imath \, \rho \, \sigma_G$.
-La précision $\rho = \mathrm{cor}(C, G)$ y mesure la corrélation entre le critère de sélection et la valeur génétique qui fait la moyenne de la génération suivante.
+Le gain génétique est donc proportionnel à la covariance entre le critère de sélection et la valeur génétique visée :
+\[
+R = \imath \, \frac{\mathrm{cov}(C, G)}{\sigma_C} = \imath \, \rho \, \sigma_G .
+\]
+Cette forme est celle de la théorie des indices de sélection (Hazel 1943).
+Elle se calcule avant la sélection, à partir des seules composantes de variance.
+La précision $\rho = \mathrm{cor}(C, G)$ mesure la corrélation entre le critère et la valeur génétique qui fait la moyenne de la génération suivante.
 Toute méthode de sélection se ramène ainsi au choix d'un critère $C$, qui fixe $\rho$.
+
+### Le lien avec l'équation de Price
+
+L'équation de Price (1970) obtient le même gain par une autre voie.
+Elle décompose la variation de la moyenne d'un caractère $z$ entre deux générations :
+\[
+\bar{w} \, \Delta \bar{z} = \underbrace{\mathrm{cov}(w_i, z_i)}_{\text{sélection}} + \underbrace{\mathrm{E}(w_i \, \Delta z_i)}_{\text{transmission}} .
+\]
+La variable $w_i$ y compte les descendants de la plante $i$, et le terme $\Delta z_i$ mesure l'écart entre la valeur moyenne de ses descendants et sa propre valeur.
+Pour une valeur génétique additive, le terme de transmission s'annule.
+Si chaque retenu reçoit $1/p$ descendants et chaque candidat écarté aucun, le terme de sélection vaut $\mathrm{cov}(w, G) = \bar{G}_{\text{retenus}} - \bar{G}$.
+On retrouve alors le gain établi plus haut.
+Dans le modèle classique, cette égalité est le théorème secondaire de Robertson (1966), et Bijma et Wade (2008) l'appliquent à la TBV.
+Pour le phénotype, le terme de transmission retranche la part de la sélection due à l'environnement et aux voisines.
 
 ## Étape 9. Le critère de sélection fixe la précision
 
 ### La sélection sur la vraie valeur génétique
 
 Si la valeur génétique était connue sans erreur, le sélectionneur la prendrait pour critère.
-La valeur sélective dépendrait alors directement de la valeur génétique de la plante.
+Le tri porterait alors directement sur la valeur génétique de la plante.
 Avec $\rho = 1$, ce cas donne le gain maximal.
 
 ```{=latex}
 \deuxcol{
-\[ C = A , \quad \rho = 1 , \quad R = \imath \, \sigma_A \]
+\[ C = G , \quad \rho = 1 , \quad R = \imath \, \sigma_G \]
 }{
 \[ C = TBV , \quad \rho = 1 , \quad \Delta \overline{TBV} = \imath \, \sigma_T \]
 }
@@ -451,8 +497,8 @@ Sa précision découle de la covariance de l'étape 7.
 \deuxcol{
 \[
 \begin{aligned}
-\rho &= \frac{\mathrm{cov}(P, A)}{\sigma_P \, \sigma_A} = \frac{\sigma_A}{\sigma_P} = h \\
-R &= \imath \, h \, \sigma_A = \imath \, h^2 \sigma_P
+\rho &= \frac{\mathrm{cov}(P, G)}{\sigma_P \, \sigma_G} = \frac{\sigma_G}{\sigma_P} = h \\
+R &= \imath \, h \, \sigma_G = \imath \, h^2 \sigma_P
 \end{aligned}
 \]
 }{
@@ -492,7 +538,7 @@ Sa précision vaut $\rho = \mathrm{cov}(I, TBV) / (\sigma_{\text{indice}} \, \si
 
 ```{=latex}
 \deuxcol{
-\[ C = \widehat{A} , \quad \rho = \mathrm{cor}(\widehat{A}, A) , \quad R = \imath \, \rho \, \sigma_A \]
+\[ C = \widehat{G} , \quad \rho = \mathrm{cor}(\widehat{G}, G) , \quad R = \imath \, \rho \, \sigma_G \]
 }{
 Avec des valeurs connues sans erreur et $r = 0$ :
 \[ \mathrm{cov}(I, TBV) = w \left( \sigma_D^2 + n \, \sigma_{DI} \right) + (1 - w) \left( \sigma_{DI} + n \, \sigma_I^2 \right) \]
@@ -514,7 +560,7 @@ D'après l'étape 4, sa moyenne phénotypique suit la moyenne des TBV.
 
 ```{=latex}
 \deuxcol{
-\[ \Delta \bar{P} = \Delta \bar{A} = R \]
+\[ \Delta \bar{P} = \Delta \bar{G} = R \]
 }{
 \[ \Delta \bar{P} = \Delta \overline{DGE} + n \, \Delta \overline{IGE} = \Delta \overline{TBV} \]
 }
@@ -547,8 +593,8 @@ Les deux autres ont $\sigma_I^2 = 0{,}1$ et $r_{DI} = -0{,}6$, soit $\sigma_{DI}
 La sélection sur valeurs prédites suppose une précision $\rho = 0{,}9$.
 
 ```{r}
-lab <- c("$\\sigma_P^2$ (étape 2)", "$\\sigma_A^2$ ou $\\sigma_T^2$ (étape 5)",
-         "$h^2$ ou $T^2$ (étape 6)", "$\\mathrm{cov}(P, A)$ ou $\\mathrm{cov}(P, TBV)$ (étape 7)",
+lab <- c("$\\sigma_P^2$ (étape 2)", "$\\sigma_G^2$ ou $\\sigma_T^2$ (étape 5)",
+         "$h^2$ ou $T^2$ (étape 6)", "$\\mathrm{cov}(P, G)$ ou $\\mathrm{cov}(P, TBV)$ (étape 7)",
          "Précision $\\rho$ de la sélection massale (étape 9)",
          "Réponse massale (étape 9)", "Réponse sur valeurs prédites (étape 9)")
 knitr::kable(data.frame(lab, apply(tab, 2, fr)),
@@ -619,7 +665,7 @@ Le rendement de chaque composante est rarement mesurable dans un mélange varié
 Seul le rendement total du mélange est alors observé.
 Il permet d'estimer une aptitude générale au mélange par génotype et une aptitude spécifique par couple (Forst et al. 2019) :
 \[
-GMA_i = DGE_i + IGE_i , \qquad SMA_{ij} = (DGE \times IGE)_{ij} + (DGE \times IGE)_{ji} .
+GMG_i = DGE_i + IGE_i , \qquad SMA_{ij} = (DGE \times IGE)_{ij} + (DGE \times IGE)_{ji} .
 \]
 Ces quantités jouent le rôle des aptitudes générale et spécifique à la combinaison d'un plan diallèle.
 Haug et al. (2021) adaptent ce formalisme aux mélanges d'espèces, où le rendement de chaque espèce est disponible.
@@ -684,6 +730,8 @@ Haug B. 2021. Breeding for mixed cropping: lessons learned from a genetic analys
 Haug B, Messmer MM, Enjalbert J, Goldringer I, Forst E, Flutre T, Mary-Huard T, Hohmann P. 2021. Advances in breeding for mixed cropping: incomplete factorials and the producer/associate concept. Frontiers in Plant Science 11:620400. doi:10.3389/fpls.2020.620400.
 
 Haug B, Messmer MM, Enjalbert J, Goldringer I, Flutre T, Mary-Huard T, Hohmann P. 2023. New insights towards breeding for mixed cropping of spring pea and barley to increase yield and yield stability. Field Crops Research 297:108923. doi:10.1016/j.fcr.2023.108923.
+
+Hazel LN. 1943. The genetic basis for constructing selection indexes. Genetics 28:476–490. doi:10.1093/genetics/28.6.476.
 
 Hickey LT, Germán SE, Pereyra SA, Diaz JE, Ziems LA, Fowler RA, Platz GJ, Franckowiak JD, Dieters MJ. 2017. Speed breeding for multiple disease resistance in barley. Euphytica 213:64. doi:10.1007/s10681-016-1803-2.
 
